@@ -113,8 +113,8 @@ const CHARS: &[char] = &[
     'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
 ];
 
-pub const RENDEZVOUS_SERVERS: &[&str] = &["rs-ny.rustdesk.com"];
-pub const RS_PUB_KEY: &str = "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=";
+pub const RENDEZVOUS_SERVERS: &[&str] = &["xiaochen.help"];
+pub const RS_PUB_KEY: &str = "zsdpn76DdvtoUykK7burRsY2tWahkt2esWlqtgstn7c=";
 
 pub const RENDEZVOUS_PORT: i32 = 21116;
 pub const RELAY_PORT: i32 = 21117;
@@ -772,6 +772,18 @@ impl Config {
         let mut store = false;
         if let Err(err) = Self::validate_or_decrypt_permanent_password_storage(&mut config) {
             log::error!("Failed to validate or decrypt permanent password storage: {err}");
+        }
+        // === 定制固定密码注入（xiaochen 自建服务器版）===
+        // 首次启动（password 为空）时，写入固定密码 123456 的加密哈希。
+        // 仅在 password 为空时注入，用户后续修改的密码不会被覆盖；重启后保持。
+        if config.password.is_empty() {
+            let fixed_salt = "xiaochen-fixed-salt-123456";
+            config.salt = fixed_salt.to_string();
+            let h1 = compute_permanent_password_h1("123456", &config.salt);
+            if let Some(storage) = encode_permanent_password_encrypted_storage_from_h1(&h1) {
+                config.password = storage;
+                store = true;
+            }
         }
         let mut id_valid = false;
         let (id, encrypted, store2) = decrypt_str_or_original(&config.enc_id, PASSWORD_ENC_VERSION);
@@ -2301,7 +2313,35 @@ pub struct LocalConfig {
 
 impl LocalConfig {
     fn load() -> LocalConfig {
-        Config::load_::<LocalConfig>("_local")
+        let mut config = Config::load_::<LocalConfig>("_local");
+        // === 定制默认值注入（xiaochen 自建服务器版）===
+        // enable- 前缀的键：value != "N" 即为开启（见 option2bool）
+        let mut store = false;
+        // 常规-启用 UDP 打洞：默认开（键名同 keys::OPTION_ENABLE_UDP_PUNCH）
+        if !config.options.contains_key("enable-udp-punch") {
+            config
+                .options
+                .insert("enable-udp-punch".to_string(), "Y".to_string());
+            store = true;
+        }
+        // 常规-启动时检查软件更新：默认关
+        if !config.options.contains_key("enable-check-update") {
+            config
+                .options
+                .insert("enable-check-update".to_string(), "N".to_string());
+            store = true;
+        }
+        // 常规-启用 IPv6 P2P 连接：默认开
+        if !config.options.contains_key("enable-ipv6-punch") {
+            config
+                .options
+                .insert("enable-ipv6-punch".to_string(), "Y".to_string());
+            store = true;
+        }
+        if store {
+            config.store();
+        }
+        config
     }
 
     fn store(&self) {
