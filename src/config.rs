@@ -2388,6 +2388,51 @@ impl LocalConfig {
                 .insert("theme".to_string(), "system".to_string());
             store = true;
         }
+        // === 定制默认值注入（截图固化，2026-12-18）===
+        // allow-* 前缀默认关，enable-* 前缀默认开（见 option2bool）；
+        // 以下只写与上游默认值不同的项，且仅在键不存在时注入。
+        // 其他-允许将远程工具栏停靠到任意窗口边缘：默认开
+        if !config.options.contains_key("allow-multi-edge-toolbar-dock") {
+            config
+                .options
+                .insert("allow-multi-edge-toolbar-dock".to_string(), "Y".to_string());
+            store = true;
+        }
+        // 其他-使用 D3D 渲染：默认开（仅 Windows）
+        if !config.options.contains_key("allow-d3d-render") {
+            config
+                .options
+                .insert("allow-d3d-render".to_string(), "Y".to_string());
+            store = true;
+        }
+        // 其他-启用 WebRTC P2P 连接：默认关
+        if !config.options.contains_key("enable-webrtc") {
+            config
+                .options
+                .insert("enable-webrtc".to_string(), "N".to_string());
+            store = true;
+        }
+        // 其他-在主工具栏上显示显示器切换按钮：默认开
+        if !config.options.contains_key("allow-monitor-switch-main-toolbar") {
+            config
+                .options
+                .insert("allow-monitor-switch-main-toolbar".to_string(), "Y".to_string());
+            store = true;
+        }
+        // 其他-在最小化工具栏上显示：默认开
+        if !config.options.contains_key("allow-monitor-switch-min-toolbar") {
+            config
+                .options
+                .insert("allow-monitor-switch-min-toolbar".to_string(), "Y".to_string());
+            store = true;
+        }
+        // 显示-其它默认选项-允许终端应用复制到剪贴板：默认开（LocalConfig 特例）
+        if !config.options.contains_key("allow-terminal-clipboard-write") {
+            config
+                .options
+                .insert("allow-terminal-clipboard-write".to_string(), "Y".to_string());
+            store = true;
+        }
         if store {
             config.store();
         }
@@ -2600,7 +2645,42 @@ impl UserDefaultConfig {
     }
 
     pub fn load() -> UserDefaultConfig {
-        Config::load_::<UserDefaultConfig>("_default")
+        let mut config = Config::load_::<UserDefaultConfig>("_default");
+        // === 定制默认值注入（会话默认选项 / 截图固化，2026-12-18）===
+        // 这一层由 mainGetUserDefaultOption 读取（"显示"页），仅在键不存在时写入。
+        let mut store = false;
+        // 默认显示方式：适应窗口（上游默认 original）
+        if !config.options.contains_key(keys::OPTION_VIEW_STYLE) {
+            config
+                .options
+                .insert(keys::OPTION_VIEW_STYLE.to_string(), "adaptive".to_string());
+            store = true;
+        }
+        // 默认图像质量：画质最优化（上游默认 balanced）
+        if !config.options.contains_key(keys::OPTION_IMAGE_QUALITY) {
+            config
+                .options
+                .insert(keys::OPTION_IMAGE_QUALITY.to_string(), "best".to_string());
+            store = true;
+        }
+        // 其它默认选项-在工具栏上显示指示器：默认开
+        if !config.options.contains_key("show_monitors_toolbar") {
+            config
+                .options
+                .insert("show_monitors_toolbar".to_string(), "Y".to_string());
+            store = true;
+        }
+        // 其它默认选项-真彩模式 (4:4:4)：默认开
+        if !config.options.contains_key("i444") {
+            config
+                .options
+                .insert("i444".to_string(), "Y".to_string());
+            store = true;
+        }
+        if store {
+            config.store();
+        }
+        config
     }
 
     #[inline]
