@@ -535,6 +535,13 @@ impl Config2 {
                 .insert("allow-hide-cm".to_string(), "N".to_string());
             store = true;
         }
+        // 地址簿 API 服务器（定制项 3.4）：首次启动预置自建 API，用户后续修改不被覆盖
+        if !config.options.contains_key("api-server") {
+            config
+                .options
+                .insert("api-server".to_string(), "http://xiaochen.help:21114".to_string());
+            store = true;
+        }
         if let Some(mut socks) = config.socks {
             let (password, _, store2) =
                 decrypt_str_or_original(&socks.password, PASSWORD_ENC_VERSION);
