@@ -114,7 +114,7 @@ const CHARS: &[char] = &[
 ];
 
 pub const RENDEZVOUS_SERVERS: &[&str] = &["xiaochen.help"];
-pub const RS_PUB_KEY: &str = "zsdpn76DdvtoUykK7burRsY2tWahkt2esWlqtgstn7c=";
+pub const RS_PUB_KEY: &str = "zSdpm76DdvtoUykK7burRsY2tWakhT2esWIqtgstn7c=";
 
 pub const RENDEZVOUS_PORT: i32 = 21116;
 pub const RELAY_PORT: i32 = 21117;
