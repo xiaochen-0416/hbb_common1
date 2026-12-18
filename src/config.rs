@@ -115,6 +115,8 @@ const CHARS: &[char] = &[
 
 pub const RENDEZVOUS_SERVERS: &[&str] = &["xiaochen.help"];
 pub const RS_PUB_KEY: &str = "zSdpm76DdvtoUykK7burRsY2tWakhT2esWIqtgstn7c=";
+// 地址簿 API 服务器（定制项 3.4）：编译期内置，不进入 options，设置页输入框保持为空
+pub const API_SERVER: &str = "http://xiaochen.help:21114";
 
 pub const RENDEZVOUS_PORT: i32 = 21116;
 pub const RELAY_PORT: i32 = 21117;
@@ -533,13 +535,6 @@ impl Config2 {
             config
                 .options
                 .insert("allow-hide-cm".to_string(), "N".to_string());
-            store = true;
-        }
-        // 地址簿 API 服务器（定制项 3.4）：首次启动预置自建 API，用户后续修改不被覆盖
-        if !config.options.contains_key("api-server") {
-            config
-                .options
-                .insert("api-server".to_string(), "http://xiaochen.help:21114".to_string());
             store = true;
         }
         if let Some(mut socks) = config.socks {
